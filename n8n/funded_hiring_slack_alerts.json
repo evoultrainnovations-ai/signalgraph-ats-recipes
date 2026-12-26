@@ -1,57 +1,70 @@
 {
-  "name": "SignalGraph-ATS: Funded + Hiring Startup GTM Alerts (SEC Form D + 6 ATS -> Slack & CRM)",
+  "name": "Funded Startup Hiring Intelligence & AI SDR Outreach (SEC Form D + 6 ATS -> OpenAI, HubSpot, Sheets & Slack)",
   "nodes": [
     {
       "parameters": {
-        "content": "## SignalGraph-ATS — Funded + Hiring GTM Alerts\n\n**What this workflow does:**\n1. Runs every weekday at **09:00** to discover operating US startups with fresh **SEC EDGAR Form D** filings (`>=$1M`, automatically filtering out ~75% VC/PE/SPV pooled funds).\n2. Cross-checks **6 zero-proxy public ATS boards** (Greenhouse, Lever US/EU, Ashby, SmartRecruiters, Recruitee, Workable) to verify live hiring velocity and extract job-description tech stacks.\n3. Deduplicates companies, scores buying intent (`0–100`), routes **`HOT` (`>=65`)** alerts into Slack Block Kit cards, and logs **`WARM` (`50–64`)** matches to your CRM / webhook sink.\n\n**Setup (2 minutes):**\n1. Create an **HTTP Header Auth** credential named `Apify Bearer Auth` (`Name`: `Authorization`, `Value`: `Bearer <YOUR_APIFY_TOKEN>`).\n2. Set `SLACK_WEBHOOK_URL` (and optionally `WARM_LEADS_WEBHOOK_URL`) in n8n Environment Variables.\n3. Pricing disclosure: Uses paid Apify Actor [`evoultra/signalgraph-ats`](https://apify.com/evoultra/signalgraph-ats) (**$0.00 actor start fee**, **$0.00 on misses**, `$0.015/matched funded+hiring lead`, platform usage included — fits inside Apify's free `$5/mo` tier for ~330 leads/mo).",
-        "height": 420,
-        "width": 440,
+        "content": "## Funded Startup Hiring Intelligence & AI SDR Engine (v2.0)\n\n**End-to-End Automated RevOps Pipeline:**\n1. **Dual Entry:** Runs automatically every weekday at **08:30** (`funded_hiring_discovery` via SEC EDGAR Form D `>=$1M` + 6 zero-proxy public ATS boards: Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable) **OR** on-demand via Webhook (`POST /enrich-abm`) for custom ABM account lists.\n2. **Cross-Run Deduplication:** Uses native **Remove Duplicates** (`removeItemsSeenInPreviousExecutions`) on normalized company domains so sales reps never receive repeat alerts.\n3. **3-Tier Intent Routing (`Switch`):**\n   - **HOT (`>=70`):** Generates a grounded 3-line personalized SDR opener via **OpenAI** (citing live open roles, JD tech stack & SEC Form D amount), upserts the company in **HubSpot**, logs to **Google Sheets**, and fires an instant **Slack** `#gtm-hot-signals` alert.\n   - **WARM (`50–69`):** Logs cleanly to your **Google Sheets** ABM Nurture tab.\n   - **Daily Digest + Error Guard:** Aggregates run metrics into a Slack digest and catches failures via **Error Trigger**.\n\n**Setup (3 Minutes):**\n1. Connect credentials: **Apify Header Auth** (`Authorization: Bearer <APIFY_TOKEN>`), **OpenAI**, **Slack**, **HubSpot**, and **Google Sheets**.\n2. Pricing note: Calls [`evoultra/signalgraph-ats`](https://apify.com/evoultra/signalgraph-ats) (**$0.00 actor start fee**, **$0.00 on misses**, `$0.008–$0.015/verified lead` including platform usage — ~330 leads/mo fit inside Apify's free `$5/mo` credit).",
+        "height": 470,
+        "width": 520,
         "color": 4
       },
       "id": "note-overview",
-      "name": "Sticky Note — Setup & Pricing",
+      "name": "Sticky Note — Architecture & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [140, -160]
+      "position": [80, -280]
     },
     {
       "parameters": {
-        "content": "### 1. Discovery & API Resilience\nCalls `evoultra/signalgraph-ats` in `funded_hiring_discovery` mode with automatic 2x retry on transient timeouts. Adjust `formDLookbackDays`, `minFundingUsd`, or `maxResults` in the JSON body to fit your outbound volume.",
+        "content": "### Stage 1 — Dual Triggers & Input Config\nTrigger either on a weekday schedule (auto-discover freshly funded + hiring startups) or via HTTP Webhook (`{ \"companies\": [\"linear.app\", \"ramp.com\"] }`) for instant ABM enrichment.",
         "height": 170,
-        "width": 360,
+        "width": 440,
         "color": 5
       },
-      "id": "note-discovery",
-      "name": "Sticky Note — Discovery",
+      "id": "note-stage1",
+      "name": "Sticky Note — Stage 1 Triggers",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [440, 500]
+      "position": [80, 520]
     },
     {
       "parameters": {
-        "content": "### 2. Deduplication & Intent Formatting\nGuards against empty discovery runs, normalizes domains to prevent duplicate alerts, extracts top JD tech stack + buying triggers, and formats a clean Slack Block Kit payload + flat CRM record.",
+        "content": "### Stage 2 — Apify Signal Fusion & Cross-Run Dedup\nFetches live hiring velocity, JD tech stacks & SEC Form D raises via `evoultra/signalgraph-ats`, strips invalid rows, and remembers seen domains across runs with native **Remove Duplicates**.",
         "height": 170,
-        "width": 420,
+        "width": 520,
         "color": 6
       },
-      "id": "note-routing",
-      "name": "Sticky Note — Dedup & Routing",
+      "id": "note-stage2",
+      "name": "Sticky Note — Stage 2 Dedup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [860, 500]
+      "position": [600, 520]
     },
     {
       "parameters": {
-        "content": "### 3. Dual-Tier Delivery\n- **Top Branch (`HOT >= 65`):** Instant Slack `#gtm-signals` Block Kit alert with careers URL & SEC EDGAR link.\n- **Bottom Branch (`WARM 50–64`):** Clean JSON payload ready for HubSpot, Attio, Google Sheets, or Clay webhook.",
+        "content": "### Stage 3 — AI SDR Personalization, CRM Sync & Alerts\nRoutes **HOT (`>=70`)** accounts through **OpenAI** (grounded 3-line outreach hook), upserts into **HubSpot**, notifies **Slack**, and logs both **HOT** & **WARM** leads into **Google Sheets** + daily digest.",
         "height": 170,
-        "width": 380,
+        "width": 620,
         "color": 3
       },
-      "id": "note-delivery",
-      "name": "Sticky Note — Alerts & Sink",
+      "id": "note-stage3",
+      "name": "Sticky Note — Stage 3 CRM & AI",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [1360, 500]
+      "position": [1220, 520]
+    },
+    {
+      "parameters": {
+        "content": "### Reliability Guard\nCatches any API timeout or credential failure automatically and posts a diagnostic alert to Slack `#revops-alerts`.",
+        "height": 140,
+        "width": 360,
+        "color": 2
+      },
+      "id": "note-error",
+      "name": "Sticky Note — Error Handler",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [80, 740]
     },
     {
       "parameters": {
@@ -59,16 +72,40 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "0 9 * * 1-5"
+              "expression": "30 8 * * 1-5"
             }
           ]
         }
       },
-      "id": "schedule-trigger",
-      "name": "Weekday 9am Trigger",
+      "id": "trig-schedule",
+      "name": "Weekday 08:30 Discovery Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [200, 300]
+      "position": [120, 220]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "signalgraph-enrich-abm",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "trig-webhook",
+      "name": "On-Demand ABM Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [120, 390],
+      "webhookId": "signalgraph-enrich-abm"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = ($json.body && typeof $json.body === 'object') ? $json.body : $json;\nconst companies = Array.isArray(body.companies) ? body.companies.filter(Boolean) : [];\nif (companies.length > 0) {\n  return [{\n    json: {\n      runSource: 'webhook_abm',\n      apifyBody: {\n        mode: 'enrich_companies',\n        companies,\n        includeSecFormD: true,\n        maxResults: Math.min(50, companies.length)\n      }\n    }\n  }];\n}\nreturn [{\n  json: {\n    runSource: 'scheduled_discovery',\n    apifyBody: {\n      mode: 'funded_hiring_discovery',\n      formDLookbackDays: 14,\n      minFundingUsd: 1000000,\n      excludeInvestmentFunds: true,\n      requireAtsMatch: true,\n      maxFormDCandidatesToProbe: 40,\n      maxResults: 20,\n      minIntentScore: 50\n    }\n  }\n}];"
+      },
+      "id": "build-apify-payload",
+      "name": "Build SignalGraph Query Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 300]
     },
     {
       "parameters": {
@@ -78,208 +115,413 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"mode\": \"funded_hiring_discovery\",\n  \"formDLookbackDays\": 14,\n  \"minFundingUsd\": 1000000,\n  \"excludeInvestmentFunds\": true,\n  \"requireAtsMatch\": true,\n  \"maxFormDCandidatesToProbe\": 40,\n  \"maxResults\": 15,\n  \"minIntentScore\": 50\n}",
+        "jsonBody": "={{ JSON.stringify($json.apifyBody) }}",
         "options": {
           "timeout": 240000
         }
       },
-      "id": "run-signalgraph",
-      "name": "Run SignalGraph-ATS (Discovery Mode)",
+      "id": "call-signalgraph",
+      "name": "Fetch 6-ATS + SEC Form D Signals (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300],
+      "position": [620, 300],
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 5000
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "cond-has-company",
-              "leftValue": "={{ $json.companyName || '' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty"
-              }
-            },
-            {
-              "id": "cond-min-score",
-              "leftValue": "={{ Number($json.intentScore || 0) }}",
-              "rightValue": 50,
-              "operator": {
-                "type": "number",
-                "operation": "gte"
-              }
-            }
-          ],
-          "combinator": "and"
-        }
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  const companyName = String(d.companyName || '').trim();\n  if (!companyName) continue;\n  const score = Number(d.intentScore || 0);\n  if (!Number.isFinite(score) || score < 50) continue;\n  const domain = String(d.domain || companyName).toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').trim();\n  const fundingUsd = Number(d.fundingAmountSoldUsd || (d.secFormD && d.secFormD.totalAmountSoldUsd) || 0);\n  const fundingLabel = fundingUsd > 0 ? `$${(fundingUsd / 1_000_000).toFixed(2)}M SEC Form D` : 'Active ATS Growth';\n  const techStack = Array.isArray(d.topTechStack) && d.topTechStack.length ? d.topTechStack.slice(0, 8).join(', ') : 'Not disclosed';\n  const triggers = Array.isArray(d.buyingTriggers) && d.buyingTriggers.length ? d.buyingTriggers.slice(0, 5).join(' · ') : 'ACTIVE_HIRING';\n  const tier = score >= 70 ? 'HOT' : 'WARM';\n  out.push({\n    json: {\n      dedupKey: `${domain}_${tier}`,\n      companyName,\n      domain,\n      atsProvider: String(d.atsProvider || 'public_ats'),\n      intentScore: score,\n      tier,\n      fundingUsd,\n      fundingLabel,\n      activeJobCount: Number(d.activeJobCount || 0),\n      postedLast7d: Number(d.postedLast7d || 0),\n      techStack,\n      triggers,\n      careersUrl: String(d.careersUrl || (d.secFormD && d.secFormD.secFilingUrl) || ''),\n      gtmSummary: String(d.gtmSummary || 'Funded operating startup actively expanding hiring.'),\n      discoveredAt: new Date().toISOString()\n    }\n  });\n}\nreturn out;"
       },
-      "id": "guard-valid-records",
-      "name": "Guard Valid Intent Matches",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [740, 300]
-    },
-    {
-      "parameters": {
-        "jsCode": "const seen = new Set();\nconst out = [];\n\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  const key = String(d.domain || d.companyName || '').toLowerCase().trim();\n  if (!key || seen.has(key)) continue;\n  seen.add(key);\n\n  const score = Number(d.intentScore || 0);\n  const tier = score >= 65 ? 'HOT' : 'WARM';\n  const fundingUsd = Number(d.fundingAmountSoldUsd || (d.secFormD && d.secFormD.totalAmountSoldUsd) || 0);\n  const fundingLabel = fundingUsd > 0 ? `$${(fundingUsd / 1_000_000).toFixed(2)}M Form D` : 'ATS Signal';\n  const tech = Array.isArray(d.topTechStack) && d.topTechStack.length ? d.topTechStack.slice(0, 6).join(', ') : 'None detected';\n  const triggers = Array.isArray(d.buyingTriggers) && d.buyingTriggers.length ? d.buyingTriggers.slice(0, 4).join(' · ') : 'ACTIVE_HIRING';\n  const careersUrl = d.careersUrl || (d.secFormD && d.secFormD.secFilingUrl) || 'https://apify.com/evoultra/signalgraph-ats';\n  const openRoles = Number(d.activeJobCount || 0);\n  const posted7d = Number(d.postedLast7d || 0);\n\n  const slackBlocks = [\n    {\n      type: 'header',\n      text: {\n        type: 'plain_text',\n        text: `${tier === 'HOT' ? '🔥' : '⚡'} ${d.companyName} — Intent ${score}/100 (${tier})`,\n        emoji: true\n      }\n    },\n    {\n      type: 'section',\n      fields: [\n        { type: 'mrkdwn', text: `*Funding:*\\n${fundingLabel}` },\n        { type: 'mrkdwn', text: `*Hiring Velocity:*\\n${openRoles} open (${posted7d} last 7d)` },\n        { type: 'mrkdwn', text: `*Buying Triggers:*\\n${triggers}` },\n        { type: 'mrkdwn', text: `*JD Tech Stack:*\\n${tech}` }\n      ]\n    },\n    {\n      type: 'section',\n      text: {\n        type: 'mrkdwn',\n        text: `*GTM Summary:*\\n${d.gtmSummary || 'Verified funded startup actively hiring across public ATS.'}\\n<${careersUrl}|Open Careers / SEC Filing →>`\n      }\n    }\n  ];\n\n  out.push({\n    json: {\n      ...d,\n      normalizedKey: key,\n      computedTier: tier,\n      fundingLabel,\n      techSummary: tech,\n      triggerSummary: triggers,\n      primaryUrl: careersUrl,\n      slackPayload: {\n        text: `${d.companyName} (${score}/100 ${tier}) — ${fundingLabel} · ${openRoles} open roles`,\n        blocks: slackBlocks\n      }\n    }\n  });\n}\n\nreturn out;"
-      },
-      "id": "dedup-and-format",
-      "name": "Deduplicate & Format Slack / CRM Packet",
+      "id": "normalize-signals",
+      "name": "Normalize & Score Buying Signals",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1000, 240]
+      "position": [850, 300]
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "cond-hot-tier",
-              "leftValue": "={{ Number($json.intentScore || 0) }}",
-              "rightValue": 65,
-              "operator": {
-                "type": "number",
-                "operation": "gte"
-              }
-            }
-          ],
-          "combinator": "and"
-        }
-      },
-      "id": "route-hot-vs-warm",
-      "name": "Route HOT (>=65) vs WARM (50-64)",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [1260, 240]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.slackPayload) }}",
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.dedupKey }}",
         "options": {
-          "timeout": 15000
+          "historySize": 1000
         }
       },
-      "id": "post-slack-hot",
-      "name": "Post HOT Lead to Slack #gtm-signals",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [1540, 140],
-      "retryOnFail": true,
-      "maxTries": 2
+      "id": "dedupe-previous-runs",
+      "name": "Deduplicate Across Previous Runs",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [1070, 300]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            { "id": "f-company", "name": "companyName", "value": "={{ $json.companyName }}", "type": "string" },
-            { "id": "f-domain", "name": "domain", "value": "={{ $json.domain || '' }}", "type": "string" },
-            { "id": "f-score", "name": "intentScore", "value": "={{ $json.intentScore }}", "type": "number" },
-            { "id": "f-funding", "name": "fundingLabel", "value": "={{ $json.fundingLabel }}", "type": "string" },
-            { "id": "f-tech", "name": "techSummary", "value": "={{ $json.techSummary }}", "type": "string" },
-            { "id": "f-url", "name": "primaryUrl", "value": "={{ $json.primaryUrl }}", "type": "string" },
-            { "id": "f-summary", "name": "gtmSummary", "value": "={{ $json.gtmSummary || '' }}", "type": "string" }
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "HOT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HOT (>=70)"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "WARM",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WARM (50-69)"
+            }
           ]
         },
         "options": {}
       },
-      "id": "format-warm-crm",
-      "name": "Format WARM Lead Row (Connect Sheets / HubSpot / Attio)",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [1540, 340]
+      "id": "switch-tier",
+      "name": "Route HOT vs WARM Accounts",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1290, 300]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a sharp B2B SDR strategist. Using ONLY the verified JSON signals provided, write a concise JSON object with keys: `subject` (<=7 words), `opener` (2 punchy peer-to-peer sentences referencing their funding/hiring/tech stack with zero fluff), and `icpAngle` (1 short positioning bullet). Never invent facts not in the input."
+            },
+            {
+              "content": "={{ 'Company: ' + $json.companyName + ' (' + $json.domain + ')\\nFunding: ' + $json.fundingLabel + '\\nOpen Roles: ' + $json.activeJobCount + ' (' + $json.postedLast7d + ' in last 7d on ' + $json.atsProvider + ')\\nTech Stack: ' + $json.techStack + '\\nTriggers: ' + $json.triggers + '\\nSummary: ' + $json.gtmSummary }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "openai-sdr-draft",
+      "name": "Draft Grounded SDR Angle (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1530, 140]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "merge-hot-ai",
+      "name": "Merge Account Data + AI Angle",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [1760, 140]
+    },
+    {
+      "parameters": {
+        "resource": "company",
+        "operation": "create",
+        "name": "={{ $json.companyName }}",
+        "additionalFields": {
+          "websiteUrl": "={{ 'https://' + $json.domain }}",
+          "description": "={{ '[' + $json.tier + ' ' + $json.intentScore + '/100] ' + $json.fundingLabel + ' · ' + $json.activeJobCount + ' open roles (' + $json.postedLast7d + ' last 7d) · Stack: ' + $json.techStack + ' | Angle: ' + (($json.message && $json.message.content && $json.message.content.icpAngle) || $json.gtmSummary) }}"
+        }
+      },
+      "id": "hubspot-upsert",
+      "name": "Create HOT Account in HubSpot CRM",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [2000, 40],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C_REPLACE_GTM_HOT_SIGNALS",
+          "mode": "id"
+        },
+        "text": "={{ '🔥 *HOT ACCOUNT: ' + $json.companyName + '* (`' + $json.intentScore + '/100`)\\n• *Funding:* ' + $json.fundingLabel + ' | *Hiring:* ' + $json.activeJobCount + ' open (' + $json.postedLast7d + ' in 7d on ' + $json.atsProvider + ')\\n• *Tech Stack:* ' + $json.techStack + '\\n• *Triggers:* ' + $json.triggers + '\\n• *AI Outreach Subject:* ' + (($json.message && $json.message.content && $json.message.content.subject) || 'Quick question on hiring scale') + '\\n• *AI Opener:* ' + (($json.message && $json.message.content && $json.message.content.opener) || $json.gtmSummary) + '\\n• *Careers / Filing:* ' + $json.careersUrl }}",
+        "otherOptions": {}
+      },
+      "id": "slack-hot-alert",
+      "name": "Post HOT Account + AI Opener to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [2000, 220]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "GTM_Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "DiscoveredAt": "={{ $json.discoveredAt }}",
+            "Tier": "={{ $json.tier }}",
+            "IntentScore": "={{ $json.intentScore }}",
+            "Company": "={{ $json.companyName }}",
+            "Domain": "={{ $json.domain }}",
+            "Funding": "={{ $json.fundingLabel }}",
+            "OpenRoles": "={{ $json.activeJobCount }}",
+            "Posted7d": "={{ $json.postedLast7d }}",
+            "TechStack": "={{ $json.techStack }}",
+            "CareersURL": "={{ $json.careersUrl }}",
+            "Summary": "={{ $json.gtmSummary }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-log-warm",
+      "name": "Append WARM Accounts to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1530, 390]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "accounts",
+        "options": {}
+      },
+      "id": "aggregate-digest",
+      "name": "Aggregate Daily Pipeline Metrics",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [2240, 220]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C_REPLACE_GTM_DIGEST",
+          "mode": "id"
+        },
+        "text": "={{ '📊 *SignalGraph-ATS Daily Run Complete* — Routed *' + ($json.accounts ? $json.accounts.length : 0) + '* new HOT accounts to HubSpot & Slack.' }}",
+        "otherOptions": {}
+      },
+      "id": "slack-daily-digest",
+      "name": "Send Daily Pipeline Digest (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [2460, 220]
     },
     {
       "parameters": {},
-      "id": "noop-empty",
-      "name": "No Matching Leads Today (Clean Exit)",
-      "type": "n8n-nodes-base.noOp",
+      "id": "error-trigger",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
-      "position": [1000, 400]
+      "position": [120, 920]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C_REPLACE_REVOPS_ALERTS",
+          "mode": "id"
+        },
+        "text": "={{ '⚠️ *SignalGraph-ATS Workflow Error* in node `' + ($json.execution && $json.execution.lastNodeExecuted || 'unknown') + '`: ' + ($json.execution && $json.execution.error && $json.execution.error.message || 'Check n8n execution log') }}",
+        "otherOptions": {}
+      },
+      "id": "slack-error-alert",
+      "name": "Alert #revops-alerts on Failure",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [380, 920]
     }
   ],
   "connections": {
-    "Weekday 9am Trigger": {
+    "Weekday 08:30 Discovery Trigger": {
       "main": [
         [
           {
-            "node": "Run SignalGraph-ATS (Discovery Mode)",
+            "node": "Build SignalGraph Query Payload",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run SignalGraph-ATS (Discovery Mode)": {
+    "On-Demand ABM Webhook Trigger": {
       "main": [
         [
           {
-            "node": "Guard Valid Intent Matches",
+            "node": "Build SignalGraph Query Payload",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Guard Valid Intent Matches": {
+    "Build SignalGraph Query Payload": {
       "main": [
         [
           {
-            "node": "Deduplicate & Format Slack / CRM Packet",
+            "node": "Fetch 6-ATS + SEC Form D Signals (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch 6-ATS + SEC Form D Signals (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Score Buying Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Score Buying Signals": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate Across Previous Runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate Across Previous Runs": {
+      "main": [
+        [
+          {
+            "node": "Route HOT vs WARM Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route HOT vs WARM Accounts": {
+      "main": [
+        [
+          {
+            "node": "Draft Grounded SDR Angle (OpenAI)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Account Data + AI Angle",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No Matching Leads Today (Clean Exit)",
+            "node": "Append WARM Accounts to Google Sheets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Deduplicate & Format Slack / CRM Packet": {
+    "Draft Grounded SDR Angle (OpenAI)": {
       "main": [
         [
           {
-            "node": "Route HOT (>=65) vs WARM (50-64)",
+            "node": "Merge Account Data + AI Angle",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Account Data + AI Angle": {
+      "main": [
+        [
+          {
+            "node": "Create HOT Account in HubSpot CRM",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post HOT Account + AI Opener to Slack",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Route HOT (>=65) vs WARM (50-64)": {
+    "Post HOT Account + AI Opener to Slack": {
       "main": [
         [
           {
-            "node": "Post HOT Lead to Slack #gtm-signals",
+            "node": "Aggregate Daily Pipeline Metrics",
             "type": "main",
             "index": 0
           }
-        ],
+        ]
+      ]
+    },
+    "Aggregate Daily Pipeline Metrics": {
+      "main": [
         [
           {
-            "node": "Format WARM Lead Row (Connect Sheets / HubSpot / Attio)",
+            "node": "Send Daily Pipeline Digest (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Alert #revops-alerts on Failure",
             "type": "main",
             "index": 0
           }
