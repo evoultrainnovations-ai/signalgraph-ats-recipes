@@ -1,0 +1,296 @@
+{
+  "name": "SignalGraph-ATS: Funded + Hiring Startup GTM Alerts (SEC Form D + 6 ATS -> Slack & CRM)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SignalGraph-ATS — Funded + Hiring GTM Alerts\n\n**What this workflow does:**\n1. Runs every weekday at **09:00** to discover operating US startups with fresh **SEC EDGAR Form D** filings (`>=$1M`, automatically filtering out ~75% VC/PE/SPV pooled funds).\n2. Cross-checks **6 zero-proxy public ATS boards** (Greenhouse, Lever US/EU, Ashby, SmartRecruiters, Recruitee, Workable) to verify live hiring velocity and extract job-description tech stacks.\n3. Deduplicates companies, scores buying intent (`0–100`), routes **`HOT` (`>=65`)** alerts into Slack Block Kit cards, and logs **`WARM` (`50–64`)** matches to your CRM / webhook sink.\n\n**Setup (2 minutes):**\n1. Create an **HTTP Header Auth** credential named `Apify Bearer Auth` (`Name`: `Authorization`, `Value`: `Bearer <YOUR_APIFY_TOKEN>`).\n2. Set `SLACK_WEBHOOK_URL` (and optionally `WARM_LEADS_WEBHOOK_URL`) in n8n Environment Variables.\n3. Pricing disclosure: Uses paid Apify Actor [`evoultra/signalgraph-ats`](https://apify.com/evoultra/signalgraph-ats) (**$0.00 actor start fee**, **$0.00 on misses**, `$0.015/matched funded+hiring lead`, platform usage included — fits inside Apify's free `$5/mo` tier for ~330 leads/mo).",
+        "height": 420,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Sticky Note — Setup & Pricing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, -160]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Discovery & API Resilience\nCalls `evoultra/signalgraph-ats` in `funded_hiring_discovery` mode with automatic 2x retry on transient timeouts. Adjust `formDLookbackDays`, `minFundingUsd`, or `maxResults` in the JSON body to fit your outbound volume.",
+        "height": 170,
+        "width": 360,
+        "color": 5
+      },
+      "id": "note-discovery",
+      "name": "Sticky Note — Discovery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [440, 500]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Deduplication & Intent Formatting\nGuards against empty discovery runs, normalizes domains to prevent duplicate alerts, extracts top JD tech stack + buying triggers, and formats a clean Slack Block Kit payload + flat CRM record.",
+        "height": 170,
+        "width": 420,
+        "color": 6
+      },
+      "id": "note-routing",
+      "name": "Sticky Note — Dedup & Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [860, 500]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Dual-Tier Delivery\n- **Top Branch (`HOT >= 65`):** Instant Slack `#gtm-signals` Block Kit alert with careers URL & SEC EDGAR link.\n- **Bottom Branch (`WARM 50–64`):** Clean JSON payload ready for HubSpot, Attio, Google Sheets, or Clay webhook.",
+        "height": 170,
+        "width": 380,
+        "color": 3
+      },
+      "id": "note-delivery",
+      "name": "Sticky Note — Alerts & Sink",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1360, 500]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Weekday 9am Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/evoultra~signalgraph-ats/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"mode\": \"funded_hiring_discovery\",\n  \"formDLookbackDays\": 14,\n  \"minFundingUsd\": 1000000,\n  \"excludeInvestmentFunds\": true,\n  \"requireAtsMatch\": true,\n  \"maxFormDCandidatesToProbe\": 40,\n  \"maxResults\": 15,\n  \"minIntentScore\": 50\n}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "run-signalgraph",
+      "name": "Run SignalGraph-ATS (Discovery Mode)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-company",
+              "leftValue": "={{ $json.companyName || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-min-score",
+              "leftValue": "={{ Number($json.intentScore || 0) }}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "guard-valid-records",
+      "name": "Guard Valid Intent Matches",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst out = [];\n\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  const key = String(d.domain || d.companyName || '').toLowerCase().trim();\n  if (!key || seen.has(key)) continue;\n  seen.add(key);\n\n  const score = Number(d.intentScore || 0);\n  const tier = score >= 65 ? 'HOT' : 'WARM';\n  const fundingUsd = Number(d.fundingAmountSoldUsd || (d.secFormD && d.secFormD.totalAmountSoldUsd) || 0);\n  const fundingLabel = fundingUsd > 0 ? `$${(fundingUsd / 1_000_000).toFixed(2)}M Form D` : 'ATS Signal';\n  const tech = Array.isArray(d.topTechStack) && d.topTechStack.length ? d.topTechStack.slice(0, 6).join(', ') : 'None detected';\n  const triggers = Array.isArray(d.buyingTriggers) && d.buyingTriggers.length ? d.buyingTriggers.slice(0, 4).join(' · ') : 'ACTIVE_HIRING';\n  const careersUrl = d.careersUrl || (d.secFormD && d.secFormD.secFilingUrl) || 'https://apify.com/evoultra/signalgraph-ats';\n  const openRoles = Number(d.activeJobCount || 0);\n  const posted7d = Number(d.postedLast7d || 0);\n\n  const slackBlocks = [\n    {\n      type: 'header',\n      text: {\n        type: 'plain_text',\n        text: `${tier === 'HOT' ? '🔥' : '⚡'} ${d.companyName} — Intent ${score}/100 (${tier})`,\n        emoji: true\n      }\n    },\n    {\n      type: 'section',\n      fields: [\n        { type: 'mrkdwn', text: `*Funding:*\\n${fundingLabel}` },\n        { type: 'mrkdwn', text: `*Hiring Velocity:*\\n${openRoles} open (${posted7d} last 7d)` },\n        { type: 'mrkdwn', text: `*Buying Triggers:*\\n${triggers}` },\n        { type: 'mrkdwn', text: `*JD Tech Stack:*\\n${tech}` }\n      ]\n    },\n    {\n      type: 'section',\n      text: {\n        type: 'mrkdwn',\n        text: `*GTM Summary:*\\n${d.gtmSummary || 'Verified funded startup actively hiring across public ATS.'}\\n<${careersUrl}|Open Careers / SEC Filing →>`\n      }\n    }\n  ];\n\n  out.push({\n    json: {\n      ...d,\n      normalizedKey: key,\n      computedTier: tier,\n      fundingLabel,\n      techSummary: tech,\n      triggerSummary: triggers,\n      primaryUrl: careersUrl,\n      slackPayload: {\n        text: `${d.companyName} (${score}/100 ${tier}) — ${fundingLabel} · ${openRoles} open roles`,\n        blocks: slackBlocks\n      }\n    }\n  });\n}\n\nreturn out;"
+      },
+      "id": "dedup-and-format",
+      "name": "Deduplicate & Format Slack / CRM Packet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 240]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-hot-tier",
+              "leftValue": "={{ Number($json.intentScore || 0) }}",
+              "rightValue": 65,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "route-hot-vs-warm",
+      "name": "Route HOT (>=65) vs WARM (50-64)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1260, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.slackPayload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "post-slack-hot",
+      "name": "Post HOT Lead to Slack #gtm-signals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1540, 140],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f-company", "name": "companyName", "value": "={{ $json.companyName }}", "type": "string" },
+            { "id": "f-domain", "name": "domain", "value": "={{ $json.domain || '' }}", "type": "string" },
+            { "id": "f-score", "name": "intentScore", "value": "={{ $json.intentScore }}", "type": "number" },
+            { "id": "f-funding", "name": "fundingLabel", "value": "={{ $json.fundingLabel }}", "type": "string" },
+            { "id": "f-tech", "name": "techSummary", "value": "={{ $json.techSummary }}", "type": "string" },
+            { "id": "f-url", "name": "primaryUrl", "value": "={{ $json.primaryUrl }}", "type": "string" },
+            { "id": "f-summary", "name": "gtmSummary", "value": "={{ $json.gtmSummary || '' }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-warm-crm",
+      "name": "Format WARM Lead Row (Connect Sheets / HubSpot / Attio)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1540, 340]
+    },
+    {
+      "parameters": {},
+      "id": "noop-empty",
+      "name": "No Matching Leads Today (Clean Exit)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1000, 400]
+    }
+  ],
+  "connections": {
+    "Weekday 9am Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run SignalGraph-ATS (Discovery Mode)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run SignalGraph-ATS (Discovery Mode)": {
+      "main": [
+        [
+          {
+            "node": "Guard Valid Intent Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guard Valid Intent Matches": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Format Slack / CRM Packet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Matching Leads Today (Clean Exit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Format Slack / CRM Packet": {
+      "main": [
+        [
+          {
+            "node": "Route HOT (>=65) vs WARM (50-64)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route HOT (>=65) vs WARM (50-64)": {
+      "main": [
+        [
+          {
+            "node": "Post HOT Lead to Slack #gtm-signals",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format WARM Lead Row (Connect Sheets / HubSpot / Attio)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

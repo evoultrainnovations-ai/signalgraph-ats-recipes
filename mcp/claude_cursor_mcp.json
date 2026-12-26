@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "apify-signalgraph-ats": {
+      "url": "https://mcp.apify.com/?actors=evoultra/signalgraph-ats",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    }
+  }
+}

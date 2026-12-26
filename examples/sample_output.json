@@ -1,0 +1,29 @@
+{
+  "companyName": "Linear",
+  "query": "linear.app",
+  "domain": "linear.app",
+  "mode": "enrich_companies",
+  "intentScore": 72,
+  "intentTier": "HOT",
+  "gtmSummary": "Linear [HOT 72/100]: 30 open roles on ashby, 6 posted in 7d | triggers: HIGH_HIRING_VELOCITY, REVOPS_GTM_BUILD, SECURITY_COMPLIANCE_PUSH, AI_DATA_SURGE | stack: TypeScript, React, SOC 2, AWS, PostgreSQL",
+  "buyingTriggers": [
+    "HIGH_HIRING_VELOCITY",
+    "REVOPS_GTM_BUILD",
+    "SECURITY_COMPLIANCE_PUSH",
+    "AI_DATA_SURGE",
+    "ENGINEERING_VELOCITY_SPIKE"
+  ],
+  "atsProvider": "ashby",
+  "atsSlug": "linear",
+  "atsDetectionMethod": "slug_probe",
+  "careersUrl": "https://jobs.ashbyhq.com/linear",
+  "activeJobCount": 30,
+  "postedLast7d": 6,
+  "postedLast30d": 18,
+  "remoteJobSharePct": 83.3,
+  "topTechStack": ["TypeScript", "React", "SOC 2", "AWS", "PostgreSQL"],
+  "fundingMatchConfidence": "none",
+  "fundingAmountSoldUsd": null,
+  "billedEvent": "company-signal-enriched",
+  "fetchedAtUtc": "2026-12-24T23:55:00Z"
+}
