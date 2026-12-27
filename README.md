@@ -56,4 +56,6 @@ Example agent prompt:
 ---
 
 ## Maintained By
-**EVO Ultra Labs** (`@evoultra`) · [Apify Store](https://apify.com/evoultra/signalgraph-ats) · MIT License
+**EVO Ultra Labs** (`@evoultra`) · [Apify Store](https://apify.com/evoultra/signalgraph-ats) · [Glama MCP Connector](https://glama.ai/mcp/connectors/io.github.evoultrainnovations-ai/signalgraph-ats) · MIT License
+
+[![SignalGraph-ATS MCP connector](https://glama.ai/mcp/connectors/io.github.evoultrainnovations-ai/signalgraph-ats/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.evoultrainnovations-ai/signalgraph-ats)
