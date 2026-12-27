@@ -1,8 +1,8 @@
 {
-  "name": "signalgraph-ats-mcp",
+  "name": "io.github.evoultrainnovations-ai/signalgraph-ats",
   "description": "Remote Apify MCP connector for evoultra/signalgraph-ats: zero-proxy 6-ATS hiring intent, JD tech stack extraction, and SEC EDGAR Form D private funding fusion.",
   "transport": "streamable-http",
-  "endpoint": "https://mcp.apify.com/?actors=evoultra/signalgraph-ats",
+  "endpoint": "https://mcp.apify.com/?tools=evoultra/signalgraph-ats",
   "auth": {
     "type": "bearer",
     "header": "Authorization",

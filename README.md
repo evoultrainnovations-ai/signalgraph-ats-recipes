@@ -41,7 +41,7 @@ Add [`mcp/claude_cursor_mcp.json`](./mcp/claude_cursor_mcp.json) to your MCP cli
 {
   "mcpServers": {
     "apify-signalgraph-ats": {
-      "url": "https://mcp.apify.com/?actors=evoultra/signalgraph-ats",
+      "url": "https://mcp.apify.com/?tools=evoultra/signalgraph-ats",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
       }
