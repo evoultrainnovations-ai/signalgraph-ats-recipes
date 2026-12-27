@@ -3,68 +3,114 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Funded Startup Hiring Intelligence & AI SDR Engine (v2.0)\n\n**End-to-End Automated RevOps Pipeline:**\n1. **Dual Entry:** Runs automatically every weekday at **08:30** (`funded_hiring_discovery` via SEC EDGAR Form D `>=$1M` + 6 zero-proxy public ATS boards: Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable) **OR** on-demand via Webhook (`POST /enrich-abm`) for custom ABM account lists.\n2. **Cross-Run Deduplication:** Uses native **Remove Duplicates** (`removeItemsSeenInPreviousExecutions`) on normalized company domains so sales reps never receive repeat alerts.\n3. **3-Tier Intent Routing (`Switch`):**\n   - **HOT (`>=70`):** Generates a grounded 3-line personalized SDR opener via **OpenAI** (citing live open roles, JD tech stack & SEC Form D amount), upserts the company in **HubSpot**, logs to **Google Sheets**, and fires an instant **Slack** `#gtm-hot-signals` alert.\n   - **WARM (`50–69`):** Logs cleanly to your **Google Sheets** ABM Nurture tab.\n   - **Daily Digest + Error Guard:** Aggregates run metrics into a Slack digest and catches failures via **Error Trigger**.\n\n**Setup (3 Minutes):**\n1. Connect credentials: **Apify Header Auth** (`Authorization: Bearer <APIFY_TOKEN>`), **OpenAI**, **Slack**, **HubSpot**, and **Google Sheets**.\n2. Pricing note: Calls [`evoultra/signalgraph-ats`](https://apify.com/evoultra/signalgraph-ats) (**$0.00 actor start fee**, **$0.00 on misses**, `$0.008–$0.015/verified lead` including platform usage — ~330 leads/mo fit inside Apify's free `$5/mo` credit).",
-        "height": 470,
-        "width": 520,
-        "color": 4
+        "content": "## Funded Startup Hiring Intelligence & AI SDR Engine\n\n### How it works\nThis workflow runs every weekday at 08:30 (or on demand via webhook) to find US operating startups with fresh SEC EDGAR Form D filings ($1M+) that are actively hiring across six public ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable).\n\n1. **Trigger & Query:** Schedules daily discovery or accepts a custom company list via `POST /signalgraph-enrich-abm`.\n2. **Enrich & Deduplicate:** Calls the `evoultra/signalgraph-ats` Apify Actor, scores buying intent (0–100), and removes previously alerted domains across runs.\n3. **Route & Act:** Routes **HOT (`>=70`)** accounts to OpenAI for a grounded outreach opener, creates the company in HubSpot, and posts to Slack with a daily digest. Logs **WARM (`50–69`)** accounts to Google Sheets and catches errors automatically.\n\n### Setup\n1. **Apify credential:** Create an **HTTP Header Auth** credential (`Name: Authorization`, `Value: Bearer <YOUR_APIFY_TOKEN>`) on the Apify HTTP node.\n2. **Connect apps:** Add credentials for **OpenAI**, **HubSpot**, **Google Sheets**, and **Slack**.\n3. **Replace placeholders:** Swap `C_REPLACE_GTM_HOT_SIGNALS`, `C_REPLACE_GTM_DIGEST`, `C_REPLACE_REVOPS_ALERTS`, and `REPLACE_WITH_GOOGLE_SHEET_ID` with your own IDs.\n4. **Pricing note:** Uses the pay-per-event Apify Actor [`evoultra/signalgraph-ats`](https://apify.com/evoultra/signalgraph-ats) ($0.00 start fee, $0.00 on misses).\n\n### Customization\n- Edit **Build SignalGraph Query Payload** to adjust `formDLookbackDays`, `minFundingUsd`, or `maxResults`.\n- Edit **Normalize & Score Buying Signals** to raise or lower the `HOT` threshold (default `70`).",
+        "height": 700,
+        "width": 480
       },
       "id": "note-overview",
-      "name": "Sticky Note — Architecture & Setup",
+      "name": "Sticky Note — Overview & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [80, -280]
+      "position": [
+        -460,
+        -60
+      ]
     },
     {
       "parameters": {
-        "content": "### Stage 1 — Dual Triggers & Input Config\nTrigger either on a weekday schedule (auto-discover freshly funded + hiring startups) or via HTTP Webhook (`{ \"companies\": [\"linear.app\", \"ramp.com\"] }`) for instant ABM enrichment.",
-        "height": 170,
-        "width": 440,
-        "color": 5
+        "content": "## 1. Trigger & Build Query\nStart on a weekday 08:30 schedule for auto-discovery, or send `{ \"companies\": [\"domain.com\"] }` to the webhook for instant ABM enrichment.",
+        "height": 560,
+        "width": 460,
+        "color": 7
       },
       "id": "note-stage1",
-      "name": "Sticky Note — Stage 1 Triggers",
+      "name": "Sticky Note — 1. Trigger & Query",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [80, 520]
+      "position": [
+        80,
+        -60
+      ]
     },
     {
       "parameters": {
-        "content": "### Stage 2 — Apify Signal Fusion & Cross-Run Dedup\nFetches live hiring velocity, JD tech stacks & SEC Form D raises via `evoultra/signalgraph-ats`, strips invalid rows, and remembers seen domains across runs with native **Remove Duplicates**.",
-        "height": 170,
-        "width": 520,
-        "color": 6
+        "content": "## 2. Fetch, Score & Deduplicate\nCalls `evoultra/signalgraph-ats` with automatic retries, normalizes hiring + SEC Form D intent fields, and skips domains already seen in earlier runs.",
+        "height": 560,
+        "width": 700,
+        "color": 7
       },
       "id": "note-stage2",
-      "name": "Sticky Note — Stage 2 Dedup",
+      "name": "Sticky Note — 2. Fetch & Deduplicate",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [600, 520]
+      "position": [
+        580,
+        -60
+      ]
     },
     {
       "parameters": {
-        "content": "### Stage 3 — AI SDR Personalization, CRM Sync & Alerts\nRoutes **HOT (`>=70`)** accounts through **OpenAI** (grounded 3-line outreach hook), upserts into **HubSpot**, notifies **Slack**, and logs both **HOT** & **WARM** leads into **Google Sheets** + daily digest.",
-        "height": 170,
-        "width": 620,
-        "color": 3
+        "content": "## 3. Route Tiers & Draft AI Outreach\nSplits accounts into **HOT (`>=70`)** for grounded OpenAI SDR copy generation and **WARM (`50–69`)** for Google Sheets ABM nurture logging.",
+        "height": 560,
+        "width": 700,
+        "color": 7
       },
       "id": "note-stage3",
-      "name": "Sticky Note — Stage 3 CRM & AI",
+      "name": "Sticky Note — 3. Route & Personalize",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [1220, 520]
+      "position": [
+        1320,
+        -60
+      ]
     },
     {
       "parameters": {
-        "content": "### Reliability Guard\nCatches any API timeout or credential failure automatically and posts a diagnostic alert to Slack `#revops-alerts`.",
-        "height": 140,
-        "width": 360,
-        "color": 2
+        "content": "## 4. Sync CRM, Alert Sales & Digest\nUpserts HOT accounts in HubSpot, posts instant Slack alerts with the AI opener, and aggregates daily run totals into a summary digest.",
+        "height": 560,
+        "width": 740,
+        "color": 7
       },
-      "id": "note-error",
-      "name": "Sticky Note — Error Handler",
+      "id": "note-stage4",
+      "name": "Sticky Note — 4. CRM & Slack Delivery",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [80, 740]
+      "position": [
+        2060,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Error Monitoring\nCatches any failed node execution and posts the node name and error details to your Slack ops channel.",
+        "height": 280,
+        "width": 460,
+        "color": 7
+      },
+      "id": "note-stage5",
+      "name": "Sticky Note — 5. Error Monitoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ⚠️ Required Before Activating\n- Configure **HTTP Header Auth** (`Authorization: Bearer <YOUR_APIFY_TOKEN>`) on **Fetch 6-ATS + SEC Form D Signals (Apify)**.\n- Replace the three `C_REPLACE_*` Slack channel IDs and `REPLACE_WITH_GOOGLE_SHEET_ID` with your workspace IDs.\n- Connect your **OpenAI**, **HubSpot**, **Google Sheets**, and **Slack** credentials.",
+        "height": 200,
+        "width": 700,
+        "color": 3
+      },
+      "id": "note-warning",
+      "name": "Sticky Note — Required Config Warning",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        580,
+        540
+      ]
     },
     {
       "parameters": {
@@ -81,7 +127,10 @@
       "name": "Weekday 08:30 Discovery Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [120, 220]
+      "position": [
+        140,
+        120
+      ]
     },
     {
       "parameters": {
@@ -94,7 +143,10 @@
       "name": "On-Demand ABM Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [120, 390],
+      "position": [
+        140,
+        320
+      ],
       "webhookId": "signalgraph-enrich-abm"
     },
     {
@@ -105,7 +157,10 @@
       "name": "Build SignalGraph Query Payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [380, 300]
+      "position": [
+        380,
+        220
+      ]
     },
     {
       "parameters": {
@@ -124,7 +179,10 @@
       "name": "Fetch 6-ATS + SEC Form D Signals (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [620, 300],
+      "position": [
+        640,
+        220
+      ],
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 5000
@@ -137,7 +195,10 @@
       "name": "Normalize & Score Buying Signals",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [850, 300]
+      "position": [
+        880,
+        220
+      ]
     },
     {
       "parameters": {
@@ -151,7 +212,10 @@
       "name": "Deduplicate Across Previous Runs",
       "type": "n8n-nodes-base.removeDuplicates",
       "typeVersion": 2,
-      "position": [1070, 300]
+      "position": [
+        1120,
+        220
+      ]
     },
     {
       "parameters": {
@@ -209,7 +273,10 @@
       "name": "Route HOT vs WARM Accounts",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [1290, 300]
+      "position": [
+        1380,
+        220
+      ]
     },
     {
       "parameters": {
@@ -238,7 +305,10 @@
       "name": "Draft Grounded SDR Angle (OpenAI)",
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
-      "position": [1530, 140]
+      "position": [
+        1620,
+        100
+      ]
     },
     {
       "parameters": {
@@ -250,7 +320,10 @@
       "name": "Merge Account Data + AI Angle",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.1,
-      "position": [1760, 140]
+      "position": [
+        1860,
+        100
+      ]
     },
     {
       "parameters": {
@@ -266,7 +339,10 @@
       "name": "Create HOT Account in HubSpot CRM",
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.1,
-      "position": [2000, 40],
+      "position": [
+        2120,
+        100
+      ],
       "continueOnFail": true
     },
     {
@@ -284,7 +360,10 @@
       "name": "Post HOT Account + AI Opener to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
-      "position": [2000, 220]
+      "position": [
+        2120,
+        290
+      ]
     },
     {
       "parameters": {
@@ -321,7 +400,10 @@
       "name": "Append WARM Accounts to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [1530, 390]
+      "position": [
+        1620,
+        340
+      ]
     },
     {
       "parameters": {
@@ -333,7 +415,10 @@
       "name": "Aggregate Daily Pipeline Metrics",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
-      "position": [2240, 220]
+      "position": [
+        2380,
+        290
+      ]
     },
     {
       "parameters": {
@@ -350,7 +435,10 @@
       "name": "Send Daily Pipeline Digest (Slack)",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
-      "position": [2460, 220]
+      "position": [
+        2620,
+        290
+      ]
     },
     {
       "parameters": {},
@@ -358,7 +446,10 @@
       "name": "Workflow Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
-      "position": [120, 920]
+      "position": [
+        140,
+        660
+      ]
     },
     {
       "parameters": {
@@ -375,7 +466,10 @@
       "name": "Alert #revops-alerts on Failure",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
-      "position": [380, 920]
+      "position": [
+        380,
+        660
+      ]
     }
   ],
   "connections": {
