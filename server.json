@@ -3,8 +3,17 @@
   "name": "io.github.evoultrainnovations-ai/signalgraph-ats",
   "title": "SignalGraph-ATS: B2B Hiring Intent & SEC Form D Intelligence",
   "description": "Zero-proxy 6-ATS hiring velocity, JD tech stacks, and SEC Form D funding fusion for B2B GTM.",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "websiteUrl": "https://apify.com/evoultra/signalgraph-ats",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/evoultrainnovations-ai/signalgraph-ats-recipes/main/assets/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/evoultrainnovations-ai/signalgraph-ats-recipes",
     "source": "github"
