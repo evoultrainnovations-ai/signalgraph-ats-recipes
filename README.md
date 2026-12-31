@@ -1,5 +1,7 @@
 # SignalGraph-ATS Recipes — Clay, n8n & MCP Kits (`evoultra/signalgraph-ats`)
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/evoultrainnovations-ai-signalgraph-ats-recipes-jfjt4m?v=53f99216bf314be32845cb1a0e4981ed)](https://m8ven.ai/mcp/evoultrainnovations-ai-signalgraph-ats-recipes-jfjt4m?s=readme)
+
 Official zero-proxy integration templates for **[SignalGraph-ATS on Apify Store](https://apify.com/evoultra/signalgraph-ats)** — fusing live hiring velocity & JD tech stacks across **6 public ATS JSON APIs** (Greenhouse, Lever US/EU, Ashby, SmartRecruiters, Recruitee, Workable) with **SEC EDGAR Form D** private funding raises into one scored buying-intent JSON packet per company.
 
 - **Zero actor start fee (`$0.00`)** — safe for row-by-row Clay tables and single-call MCP agents
